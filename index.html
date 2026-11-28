@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aircraft Maintenance Calculator</title>
+<meta name="amc-version" content="2.3">
+<meta name="theme-color" content="#16324F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="AMC">
+<link rel="icon" type="image/png" sizes="64x64" href="./icons/favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+<link rel="manifest" href="./manifest.json">
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:12px;background:#f5f7fa;font-family:Arial,sans-serif;color:#202124}
+.header{background:#16324F;color:#fff;padding:14px;border-radius:8px;text-align:center;font-size:22px;font-weight:bold;overflow-wrap:anywhere}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:12px}
+button{font-family:inherit;cursor:pointer;border:0;border-radius:6px;background:#1A73E8;color:#fff;padding:10px 14px;min-height:38px;font-size:14px;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:2px solid #1A73E8;outline-offset:2px}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;padding:5px 2px;background:#e9edf2;color:#16324F;font-size:clamp(11px,3vw,15px);font-weight:bold;white-space:nowrap}
+.tab small{font-size:clamp(9px,2.6vw,12px);font-weight:normal;line-height:1.3}
+.tab[aria-selected="true"]{background:#16324F;color:#fff}
+.card{background:#fff;border:1px solid #DADCE0;border-radius:8px;padding:12px;margin-top:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+[hidden]{display:none!important}
+.section{font-weight:bold;margin-bottom:10px}
+input[type=date],input[type=number]{padding:8px;font-size:16px;min-width:0;border:1px solid #aeb5be;border-radius:4px;background:#fff;color:#202124}
+input[type=number]{width:145px}
+.b412-inputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:500px;margin-bottom:16px}
+.b412-inputs .field{display:flex;flex-direction:column;justify-content:flex-end;min-width:0;gap:4px}
+.b412-inputs .field span{display:block;text-align:center;font-size:clamp(11px,3.2vw,14px);line-height:1.4}
+.b412-inputs .field input{display:block;width:100%;min-width:0;text-align:right}
+.actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}
+.period-controls{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}
+.period-controls .actions{margin:0;align-items:center;gap:5px}
+.period-controls label{display:flex;flex-direction:column;gap:4px}
+.status{font-size:14px;font-weight:bold;overflow-wrap:anywhere}
+.period-controls .status{align-self:center}
+.calc-stale{background:#9E9E9E}
+.warn{color:#d97706}.ok{color:#15803d}.idle{color:#757575}.error{color:#c00;font-weight:bold;font-size:14px;overflow-wrap:anywhere}
+.error:not(:empty){margin:6px 0}
+.result-table{width:100%;max-width:500px;border-collapse:collapse;margin-top:10px;table-layout:fixed}
+.result-table td,.result-table th{border:1px solid #DADCE0;padding:10px}
+.result-table td:last-child{width:140px}
+.result-value{font-weight:700;background:#F5F9FF;text-align:left;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.stale-result .result-value{opacity:.5}
+.custom-label{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:14px}
+.custom-label input{width:80px}
+.lcf-group{max-width:500px;border:1px solid #DADCE0;border-radius:6px;padding:10px;margin-bottom:10px}
+.lcf-title{font-weight:bold;margin-bottom:6px}
+.lcf-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px}
+.lcf-table th,.lcf-table td{padding:5px 3px;text-align:center;vertical-align:middle}
+.lcf-table th:first-child{width:26%;text-align:left;font-weight:normal}
+.lcf-table input{width:100%;text-align:right}
+.lcf-table .result-value{text-align:right;border:1px solid #DADCE0;padding:7px}
+.lcf-rate{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px;padding-top:8px;border-top:1px solid #DADCE0}
+.lcf-rate .result-value{min-width:125px;padding:8px;text-align:right;border-radius:4px;font-size:18px}
+.calculator{max-width:400px;margin:0 auto}
+.calc-display{min-height:112px;border:1px solid #DADCE0;border-radius:8px;background:#F5F9FF;padding:12px;color:#16324F;text-align:right;font-variant-numeric:tabular-nums}
+.expression{height:42px;overflow-y:auto;overscroll-behavior:contain;font-size:14px;color:#606c7a;overflow-wrap:anywhere;line-height:1.5}
+.display-value{font-size:clamp(27px,9vw,38px);font-weight:bold;line-height:1.35;overflow-wrap:anywhere}
+.calc-error{min-height:20px;font-size:13px;color:#c00;margin:5px 0;overflow-wrap:anywhere}
+.keypad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:54px;gap:8px}
+.key{background:#F0F2F5;color:#16324F;font-size:22px;font-weight:bold;padding:0;min-width:0;min-height:0}
+.key.ac{background:#FCE8E6;color:#B3261E}.key.equal{background:#1A73E8;color:#fff}.key.operator{background:#E0EAF5}.key.plus{grid-row:span 2}.key.colon{grid-row:span 2;background:#16324F;color:#fff}
+.key:disabled{background:#E5E7EB;color:#A9ADB3;cursor:default;filter:none}
+.key:active,.preset:active{filter:brightness(.88)}
+.preset-area{border-top:1px solid #DADCE0;margin-top:14px;padding-top:10px}
+.preset-label{font-size:14px;font-weight:bold;color:#16324F;margin-bottom:8px}
+.preset-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.preset{background:#E0EAF5;color:#16324F;font-weight:bold;font-size:15px;min-height:46px;padding:4px 2px}
+.preset[aria-pressed="true"]{background:#1A73E8;color:#fff}
+@media(max-width:420px){.header{font-size:20px;padding:12px 8px}.card{padding:10px}.result-table td{padding:8px 5px}.result-table td:last-child{width:40%}.custom-label input{width:60px}.period-controls .actions button{padding:9px 10px}.lcf-group{padding:7px}.keypad{grid-auto-rows:50px;gap:6px}.preset-grid{gap:6px}}
+/* PWA */
+body{padding:calc(12px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) calc(12px + env(safe-area-inset-left,0px))}
+.header{display:flex;align-items:center;justify-content:center;gap:10px;text-align:left}
+.header img{width:44px;height:44px;border-radius:8px;flex:none;display:block}
+.header span{min-width:0}
+.version-footer{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.version-footer button{background:transparent;color:#606c7a;font-size:12px;padding:6px 8px;min-height:36px;text-decoration:underline;text-underline-offset:3px}
+#updateNote{font-size:12px;color:#606c7a}
+#updateDialog{border:1px solid #DADCE0;border-radius:10px;width:calc(100% - 40px);max-width:390px;padding:20px;color:#202124;background:white;box-shadow:0 12px 36px #0003}
+#updateDialog::backdrop{background:#16324f66}
+#updateDialog h2{font-size:18px;margin:0 0 12px;color:#16324F}
+#updateDialog p{font-size:14px;line-height:1.6;margin:8px 0}
+#updateDialog dl{display:grid;grid-template-columns:1fr auto;gap:8px;font-size:14px;margin:16px 0}
+#updateDialog dd{margin:0;font-weight:bold}
+#updateDialog .actions{justify-content:flex-end}
+#updateLater{background:#e9edf2;color:#16324F}
+#updateDialog button:disabled{opacity:.6;cursor:default}
+@media(max-width:420px){.header img{width:40px;height:40px}.header{gap:8px;font-size:18px}}
+</style>
+</head>
+<body>
+<div class="header"><img src="./icons/icon-192.png" alt="" width="44" height="44"><span>Aircraft Maintenance Calculator</span></div>
+<nav class="tabs" role="tablist" aria-label="計算機能">
+  <button type="button" class="tab" id="tab-period" role="tab" aria-controls="panel-period" aria-selected="true" data-tab="period">期間計算</button>
+  <button type="button" class="tab" id="tab-b412" role="tab" aria-controls="panel-b412" aria-selected="false" data-tab="b412"><span>BELL412</span><small>サイクル計算</small></button>
+  <button type="button" class="tab" id="tab-b427" role="tab" aria-controls="panel-b427" aria-selected="false" data-tab="b427"><span>BELL427</span><small>LCF計算(50H)</small></button>
+  <button type="button" class="tab" id="tab-time" role="tab" aria-controls="panel-time" aria-selected="false" data-tab="time">時間計算</button>
+</nav>
+<section class="card" id="panel-period" role="tabpanel" aria-labelledby="tab-period">
+  <div class="section">📅 期間計算</div>
+  <div class="period-controls">
+    <label for="baseDate">基準日<input type="date" id="baseDate" data-section="period"></label>
+    <div class="actions"><button type="button" id="periodCalc">計算</button><button type="button" id="periodClear">クリア</button></div>
+    <div id="periodStatus" class="status idle" aria-live="polite">未計算です</div>
+  </div>
+  <div id="periodError" class="error" role="alert"></div>
+  <table class="result-table" id="periodTable">
+    <tr><td>+30日</td><td class="result-value" id="d30">---</td></tr>
+    <tr><td>+60日</td><td class="result-value" id="d60">---</td></tr>
+    <tr><td>+90日</td><td class="result-value" id="d90">---</td></tr>
+    <tr><td>+180日</td><td class="result-value" id="d180">---</td></tr>
+    <tr><td>+3か月</td><td class="result-value" id="m3">---</td></tr>
+    <tr><td>+6か月</td><td class="result-value" id="m6">---</td></tr>
+    <tr><td><label class="custom-label" for="customDays">任意日数 <input type="number" step="1" id="customDays" data-section="period"> 日</label></td><td class="result-value" id="customDaysResult">---</td></tr>
+    <tr><td><label class="custom-label" for="customMonths">任意月数 <input type="number" step="1" id="customMonths" data-section="period"> か月</label></td><td class="result-value" id="customMonthsResult">---</td></tr>
+  </table>
+</section>
+<section class="card" id="panel-b412" role="tabpanel" aria-labelledby="tab-b412" hidden>
+  <div class="section">🔄 BELL412 サイクル計算</div>
+  <div id="b412Error" class="error" role="alert"></div>
+  <div class="b412-inputs">
+    <label class="field" for="landing"><span>ランディング<br>サイクル</span><input type="number" min="0" step="1" id="landing" data-section="b412" inputmode="numeric"></label>
+    <label class="field" for="startCnt"><span>始動回数</span><input type="number" min="0" step="1" id="startCnt" data-section="b412" inputmode="numeric"></label>
+    <label class="field" for="ratedCnt"><span>2.5分定格<br>出力使用回数</span><input type="number" min="0" step="1" id="ratedCnt" value="0" data-section="b412" inputmode="numeric"></label>
+  </div>
+  <div id="b412Status" class="status idle" aria-live="polite">未計算です</div>
+  <div class="actions"><button type="button" id="b412Calc">計算</button><button type="button" id="b412Clear">クリア</button></div>
+  <table class="result-table" id="b412Table">
+    <tr><td>Comp</td><td class="result-value" id="compResult">---</td></tr>
+    <tr><td>CTD</td><td class="result-value" id="ctdResult">---</td></tr>
+    <tr><td>PTD</td><td class="result-value" id="ptdResult">---</td></tr>
+  </table>
+</section>
+<section class="card" id="panel-b427" role="tabpanel" aria-labelledby="tab-b427" hidden>
+  <div class="section">🔄 BELL427 LCF計算(50H)</div>
+  <div id="b427Groups"></div>
+  <div id="b427Error" class="error" role="alert"></div>
+  <div id="b427Status" class="status idle" aria-live="polite">未計算です</div>
+  <div class="actions"><button type="button" id="b427Calc">計算</button><button type="button" id="b427Clear">クリア</button></div>
+</section>
+<section class="card" id="panel-time" role="tabpanel" aria-labelledby="tab-time" hidden>
+  <div class="section">時間計算</div>
+  <div class="calculator">
+    <div class="calc-display" aria-live="polite">
+      <div class="expression" id="timeExpression"></div>
+      <div class="display-value" id="timeValue">0:00</div>
+    </div>
+    <div class="calc-error" id="timeError" role="alert"></div>
+    <div class="keypad" id="keypad">
+      <button type="button" class="key ac" data-key="AC">AC</button>
+      <button type="button" class="key" data-key="C">C</button>
+      <button type="button" class="key" data-key="back" aria-label="1文字削除">⌫</button>
+      <button type="button" class="key colon" data-key=":" aria-label="時間と分の区切り">:</button>
+      <button type="button" class="key" data-key="7">7</button><button type="button" class="key" data-key="8">8</button><button type="button" class="key" data-key="9">9</button>
+      <button type="button" class="key" data-key="4">4</button><button type="button" class="key" data-key="5">5</button><button type="button" class="key" data-key="6">6</button><button type="button" class="key operator" data-key="-" aria-label="減算">−</button>
+      <button type="button" class="key" data-key="1">1</button><button type="button" class="key" data-key="2">2</button><button type="button" class="key" data-key="3">3</button><button type="button" class="key operator plus" data-key="+">+</button>
+      <button type="button" class="key" data-key="0">0</button><button type="button" class="key" data-key="00">00</button><button type="button" class="key equal" data-key="=">=</button>
+    </div>
+    <div class="preset-area"><div class="preset-label">定型時間加算</div><div id="presetGrid" class="preset-grid"></div></div>
+  </div>
+</section>
+<footer class="version-footer"><span id="updateNote" role="status"></span><button type="button" id="versionButton" aria-label="バージョン情報・更新確認">Version 2.3</button></footer>
+<dialog id="updateDialog" aria-labelledby="updateTitle">
+  <h2 id="updateTitle">新しいバージョンがあります</h2>
+  <p>最新版のWebアプリが公開されています。再読み込みして更新しますか？</p>
+  <dl><dt>現在のバージョン</dt><dd id="currentVersion">2.3</dd><dt>最新のバージョン</dt><dd id="latestVersion">---</dd></dl>
+  <p id="updateError" role="status"></p>
+  <div class="actions"><button type="button" id="updateLater">後で</button><button type="button" id="updateNow">再読み込み</button></div>
+</dialog>
+<script>
+'use strict';
+// 定型時間加算のボタンは、この配列だけで追加・変更可能。
+const PRESET_HOURS = [25, 50, 150, 250];
+const LCF_ITEMS = ['Imp', 'CT', 'PT'];
+const STORE_KEY = 'amc_v2';
+const $ = id => document.getElementById(id);
+const RESULT_IDS = {
+  period:['d30','d60','d90','d180','m3','m6','customDaysResult','customMonthsResult'],
+  b412:['compResult','ctdResult','ptdResult'],
+  b427:LCF_ITEMS.flatMap(k=>[k+'Diff1',k+'Diff2',k+'Rate'])
+};
+const SECTIONS = Object.keys(RESULT_IDS);
+const STATUS = {
+  idle:['未計算です','idle'],
+  dirty:['⚠ 入力内容が変更されています','warn'],
+  clean:['✓ 最新の計算結果です','ok'],
+  error:['入力内容を確認してください','error']
+};
+let activeTab = 'period';
+const sectionState = {};
+function blankSection(s){return {status:'idle',results:Object.fromEntries(RESULT_IDS[s].map(id=>[id,'---'])),error:'',itemErrors:{}};}
+SECTIONS.forEach(s=>sectionState[s]=blankSection(s));
+function blankTime(){return {mode:'entry',entry:'',terms:[],pending:null,value:null,history:'',presetBase:null,preset:null,error:'',blocked:false};}
+let time = blankTime();
+function makeLcf(){
+  $('b427Groups').innerHTML=LCF_ITEMS.map(k=>`<div class="lcf-group">
+    <div class="lcf-title">${k}</div>
+    <table class="lcf-table">
+      <tr><th></th><th scope="col">No.1 ENG</th><th scope="col">No.2 ENG</th></tr>
+      <tr><th scope="row">前回記録</th><td><input type="number" min="0" step="1" inputmode="numeric" id="${k}Prev1" data-section="b427" aria-label="${k} No.1 ENG 前回記録"></td><td><input type="number" min="0" step="1" inputmode="numeric" id="${k}Prev2" data-section="b427" aria-label="${k} No.2 ENG 前回記録"></td></tr>
+      <tr><th scope="row">今回記録</th><td><input type="number" min="0" step="1" inputmode="numeric" id="${k}Curr1" data-section="b427" aria-label="${k} No.1 ENG 今回記録"></td><td><input type="number" min="0" step="1" inputmode="numeric" id="${k}Curr2" data-section="b427" aria-label="${k} No.2 ENG 今回記録"></td></tr>
+      <tr><th scope="row">増加量</th><td class="result-value" id="${k}Diff1">---</td><td class="result-value" id="${k}Diff2">---</td></tr>
+    </table>
+    <div class="lcf-rate"><strong>差率</strong><div class="result-value" id="${k}Rate">---</div></div>
+    <div class="error" id="${k}Error" role="alert"></div>
+  </div>`).join('');
+}
+function renderPresets(){
+  $('presetGrid').replaceChildren();
+  PRESET_HOURS.forEach(n=>{
+    if(!Number.isSafeInteger(n)||n<=0)return;
+    const b=document.createElement('button');
+    b.type='button';b.className='preset';b.dataset.hours=String(n);b.textContent='+'+n+'h';b.setAttribute('aria-pressed','false');
+    b.addEventListener('click',()=>presetAdd(n));$('presetGrid').append(b);
+  });
+}
+function showTab(tab){
+  if(!['period','b412','b427','time'].includes(tab))return;
+  activeTab=tab;
+  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===tab)));
+  document.querySelectorAll('[role="tabpanel"]').forEach(p=>p.hidden=p.id!=='panel-'+tab);
+  if(tab==='time'){const e=$('timeExpression');e.scrollTop=e.scrollHeight;}
+}
+function inputs(){return [...document.querySelectorAll('input[data-section]')];}
+function save(){
+  try{sessionStorage.setItem(STORE_KEY,JSON.stringify({inputs:Object.fromEntries(inputs().map(i=>[i.id,i.value])),sections:sectionState,time}));}catch(e){/* 保存不可でも計算機能は利用できる */}
+}
+function renderSection(s){
+  const st=sectionState[s];const status=STATUS[st.status]||STATUS.idle;
+  $(s+'Status').textContent=status[0];$(s+'Status').className='status '+status[1];
+  $(s+'Calc').classList.toggle('calc-stale',st.status==='clean');
+  $(s+'Error').textContent=st.error||'';
+  RESULT_IDS[s].forEach(id=>$(id).textContent=st.results[id]??'---');
+  $('panel-'+s).classList.toggle('stale-result',st.status==='dirty');
+  if(s==='b427')LCF_ITEMS.forEach(k=>$(k+'Error').textContent=st.itemErrors[k]||'');
+}
+function finish(s,st){sectionState[s]=st;renderSection(s);save();}
+function dirty(s){
+  const st=sectionState[s];st.status='dirty';st.error='';st.itemErrors={};renderSection(s);save();
+}
+function restore(){
+  try{
+    const raw=sessionStorage.getItem(STORE_KEY);
+    if(raw){
+      const saved=JSON.parse(raw);
+      if(!saved||typeof saved!=='object')return false;
+      inputs().forEach(i=>{if(typeof saved.inputs?.[i.id]==='string')i.value=saved.inputs[i.id];});
+      SECTIONS.forEach(s=>{
+        const prev=saved.sections?.[s];
+        if(!prev||!Object.hasOwn(STATUS,prev.status))return;
+        const st=blankSection(s);st.status=prev.status;
+        RESULT_IDS[s].forEach(id=>{if(typeof prev.results?.[id]==='string')st.results[id]=prev.results[id];});
+        st.error=typeof prev.error==='string'?prev.error:'';
+        if(s==='b427')LCF_ITEMS.forEach(k=>{if(typeof prev.itemErrors?.[k]==='string')st.itemErrors[k]=prev.itemErrors[k];});
+        sectionState[s]=st;
+      });
+      const t=saved.time;
+      if(t&&['entry','result','preset'].includes(t.mode)&&typeof t.entry==='string'&&Array.isArray(t.terms)&&t.terms.every(x=>x&&Number.isSafeInteger(x.v)&&(x.op===null||x.op==='+'||x.op==='-'))&&[null,'+','-'].includes(t.pending)&&(t.value===null||Number.isSafeInteger(t.value))&&typeof t.history==='string'&&(t.presetBase===null||Number.isSafeInteger(t.presetBase))&&(t.preset===null||PRESET_HOURS.includes(t.preset))&&typeof t.error==='string'){
+        try{time=restoreTime(t);}catch(e){time=blankTime();}
+      }
+      return true;
+    }
+    // 旧バージョンの期間計算・BELL412の入力値だけを引き継ぐ。
+    const old=JSON.parse(sessionStorage.getItem('amc')||'null');
+    if(old&&typeof old==='object'){
+      inputs().forEach(i=>{if(typeof old[i.id]==='string')i.value=old[i.id];});
+      if(['landing','startCnt'].some(id=>$(id).value!==''))sectionState.b412.status='dirty';
+    }
+  }catch(e){/* 壊れた保存データの場合は初期状態で起動 */}
+  return false;
+}
+// 日付は日本の暦日を取得し、加算はUTCの暦日として行う（時差・夏時間の影響を排除）。
+function japanToday(){
+  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+  const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));return p.year.padStart(4,'0')+'-'+p.month+'-'+p.day;
+}
+function utcDate(y,m,d){const v=new Date(0);v.setUTCHours(0,0,0,0);v.setUTCFullYear(y,m,d);return v;}
+function parseDate(s){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if(!m)throw Error('基準日を正しく入力してください');
+  const y=Number(m[1]),mo=Number(m[2]),d=Number(m[3]),v=utcDate(y,mo-1,d);
+  if(y<1||v.getUTCFullYear()!==y||v.getUTCMonth()!==mo-1||v.getUTCDate()!==d)throw Error('基準日を正しく入力してください');return v;
+}
+function fmtDate(d){
+  const y=d.getUTCFullYear();if(!Number.isFinite(y)||y<1||y>9999)throw Error('計算結果が日付の表示可能範囲を超えています');
+  return String(y).padStart(4,'0')+'/'+String(d.getUTCMonth()+1).padStart(2,'0')+'/'+String(d.getUTCDate()).padStart(2,'0');
+}
+function addDays(b,n){const d=new Date(b);d.setUTCDate(d.getUTCDate()+n);return d;}
+function addMonths(b,n){const d=new Date(b);const day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+n);const last=utcDate(d.getUTCFullYear(),d.getUTCMonth()+1,0).getUTCDate();d.setUTCDate(Math.min(day,last));return d;}
+function readInt(id,label,{optional=false,defaultValue=null,negative=false}={}){
+  const el=$(id),raw=el.value;
+  if(el.validity.badInput)throw Error(label+'を整数で入力してください');
+  if(raw===''){if(optional)return defaultValue;throw Error(label+'を入力してください');}
+  const n=Number(raw);
+  if(!Number.isSafeInteger(n)||(!negative&&n<0))throw Error(label+'は'+(negative?'整数':'0以上の整数')+'で入力してください');
+  return n;
+}
+function calcPeriod(){
+  const st=blankSection('period');const errors=[];
+  let b;
+  try{b=parseDate($('baseDate').value);}catch(e){st.status='error';st.error=e.message;finish('period',st);return;}
+  const fixed=[['d30',addDays,30],['d60',addDays,60],['d90',addDays,90],['d180',addDays,180],['m3',addMonths,3],['m6',addMonths,6]];
+  fixed.forEach(([id,fn,n])=>{try{st.results[id]=fmtDate(fn(b,n));}catch(e){if(!errors.includes(e.message))errors.push(e.message);}});
+  [['customDays','任意日数','customDaysResult',addDays],['customMonths','任意月数','customMonthsResult',addMonths]].forEach(([id,label,out,fn])=>{
+    try{const n=readInt(id,label,{optional:true,negative:true});if(n!==null)st.results[out]=fmtDate(fn(b,n));}catch(e){errors.push(e.message);}
+  });
+  st.status=errors.length?'error':'clean';st.error=errors.join('／');finish('period',st);
+}
+function clearPeriod(){$('baseDate').value=japanToday();$('customDays').value='';$('customMonths').value='';calcPeriod();}
+function calc412(){
+  const st=blankSection('b412');
+  try{
+    const l=readInt('landing','ランディングサイクル');const s=readInt('startCnt','始動回数');const r=readInt('ratedCnt','2.5分定格出力使用回数',{optional:true,defaultValue:0});
+    if(s>l)throw Error('始動回数がランディングサイクルを超えています');
+    // 元コードの計算式を変更しない。
+    const values=[(s+(l-s)/2+r*0)*1,(s+(l-s)/4+r*15)*0.9,(s+(l-s)/10+r*3)*1];
+    if(values.some(v=>!Number.isFinite(v)||Math.abs(v)>Number.MAX_SAFE_INTEGER/1000))throw Error('計算結果が精度保証範囲を超えています');
+    RESULT_IDS.b412.forEach((id,i)=>st.results[id]=values[i].toFixed(3));st.status='clean';
+  }catch(e){st.status='error';st.error=e.message;}
+  finish('b412',st);
+}
+function clear412(){$('landing').value='';$('startCnt').value='';$('ratedCnt').value='0';finish('b412',blankSection('b412'));}
+function calc427(){
+  const st=blankSection('b427');let count=0;
+  LCF_ITEMS.forEach(k=>{
+    const ids=[k+'Prev1',k+'Curr1',k+'Prev2',k+'Curr2'];
+    if(ids.every(id=>$(id).value===''&&!$(id).validity.badInput))return;
+    count++;
+    try{
+      const [p1,c1,p2,c2]=ids.map((id,i)=>readInt(id,['No.1 ENG 前回記録','No.1 ENG 今回記録','No.2 ENG 前回記録','No.2 ENG 今回記録'][i]));
+      if(c1<p1)throw Error('No.1 ENGの今回記録が前回記録を下回っています');
+      if(c2<p2)throw Error('No.2 ENGの今回記録が前回記録を下回っています');
+      const a=c1-p1,b=c2-p2,max=Math.max(a,b);
+      // 1/100%単位の四捨五入を整数演算で行う。負値は符号を別途付与。
+      const scaled=max===0?0n:(BigInt(Math.abs(a-b))*20000n+BigInt(max))/(2n*BigInt(max));
+      const sign=a<b&&scaled!==0n?'-':'';
+      st.results[k+'Diff1']=String(a);st.results[k+'Diff2']=String(b);
+      st.results[k+'Rate']=sign+String(scaled/100n)+'.'+String(scaled%100n).padStart(2,'0')+'%';
+    }catch(e){st.itemErrors[k]=e.message;}
+  });
+  st.status=Object.keys(st.itemErrors).length?'error':count?'clean':'idle';finish('b427',st);
+}
+function clear427(){inputs().filter(i=>i.dataset.section==='b427').forEach(i=>i.value='');finish('b427',blankSection('b427'));}
+// 時間は整数の分単位で保持する。表示は符号付き H:MM。
+function checked(v){if(!Number.isSafeInteger(v))throw Error('計算可能な時間の範囲を超えています');return v;}
+function formatTime(v){const n=Math.abs(v);return (v<0?'−':'')+Math.floor(n/60)+':'+String(n%60).padStart(2,'0');}
+function parseTime(raw){
+  if(raw===''||raw===':')throw Error('時間を入力してください');
+  if(!/^\d*(?::\d{0,2})?$/.test(raw))throw Error('時間を正しく入力してください');
+  const [h,m='']=raw.split(':');const hours=Number(h||0),minutes=Number(m||0);
+  if(minutes>59)throw Error('分は00～59で入力してください');
+  if(!Number.isSafeInteger(hours))throw Error('計算可能な時間の範囲を超えています');
+  return checked(hours*60+minutes);
+}
+function opSymbol(op){return op==='-'?'−':'+';}
+function termText(terms){return terms.map((t,i)=>(i?' '+opSymbol(t.op)+' ':'')+formatTime(t.v)).join('');}
+function totalOf(terms){let total=0;terms.forEach(t=>{total=checked(t.op==='-'?total-t.v:total+t.v);});return total;}
+function appendTerm(){
+  const v=parseTime(time.entry);const terms=[...time.terms,{v,op:time.terms.length?time.pending:null}];
+  totalOf(terms);return terms;
+}
+// 確定済みの項は terms に保持。定型加算中は terms に基準の式だけを保持する。
+function presetTerms(){return [...time.terms,{v:checked(time.preset*60),op:'+'}];}
+function setResult(terms){
+  const value=totalOf(terms);
+  time={...blankTime(),mode:'result',terms,value,history:termText(terms)+' ='};
+}
+// 旧版で履歴が文字列にしか残っていない場合も、可能な限り復元する。
+function parseHistory(history){
+  const parts=history.trim().replace(/\s*=\s*$/,'').split(/\s+/);
+  if(parts.length%2!==1)throw Error('履歴形式エラー');
+  const terms=[];
+  for(let i=0;i<parts.length;i+=2){
+    const raw=parts[i],negative=raw.startsWith('−')||raw.startsWith('-');
+    const op=i===0?null:parts[i-1]==='+'?'+':['−','-'].includes(parts[i-1])?'-':null;
+    if(i>0&&(!op||negative))throw Error('履歴形式エラー');
+    if(!/^\d+:\d{2}$/.test(negative?raw.slice(1):raw))throw Error('履歴形式エラー');
+    terms.push({v:parseTime(negative?raw.slice(1):raw)*(negative?-1:1),op});
+  }
+  totalOf(terms);return terms;
+}
+function restoreTime(saved){
+  const t={...blankTime(),...saved};
+  if(t.mode==='entry'){
+    if(t.terms.some((x,i)=>i===0?x.op!==null:x.op===null))throw Error('履歴形式エラー');
+    totalOf(t.terms);return t;
+  }
+  const base=t.mode==='preset'?t.presetBase:t.value;
+  if(!Number.isSafeInteger(base))throw Error('履歴形式エラー');
+  if(t.mode==='preset'&&(!PRESET_HOURS.includes(t.preset)||checked(base+checked(t.preset*60))!==t.value))throw Error('履歴形式エラー');
+  let terms=t.terms;
+  if(!terms.length){
+    try{
+      terms=parseHistory(t.history);
+      if(t.mode==='preset'){
+        const last=terms.pop();
+        if(!last||last.op!=='+'||last.v!==t.preset*60)throw Error('履歴形式エラー');
+      }
+    }catch(e){terms=[{v:base,op:null}];}
+  }
+  if(!terms.length||terms.some((x,i)=>i===0?x.op!==null:x.op===null)||totalOf(terms)!==base)terms=[{v:base,op:null}];
+  t.terms=terms;
+  t.history=termText(t.mode==='preset'?[...terms,{v:t.preset*60,op:'+'}]:terms)+' =';
+  return t;
+}
+function presetLocked(k){return time.mode==='preset'&&(/^\d+$/.test(k)||k===':'||k==='back');}
+function renderTime(){
+  let expr='',value='0:00';
+  if(time.mode==='entry'){
+    expr=termText(time.terms)+(time.pending?' '+opSymbol(time.pending):'');
+    if(time.entry!==''){
+      value=time.entry.startsWith(':')?'0'+time.entry:time.entry;
+      try{const normalized=formatTime(parseTime(time.entry));expr+=(expr?' ':'')+normalized;}catch(e){expr+=(expr?' ':'')+value;}
+    }else if(time.terms.length)value=formatTime(totalOf(time.terms));
+  }else{expr=time.history;value=formatTime(time.value??0);}
+  const expression=$('timeExpression');
+  expression.textContent=expr;expression.scrollTop=expression.scrollHeight;
+  $('timeValue').textContent=value;$('timeError').textContent=time.error;
+  document.querySelectorAll('#keypad [data-key]').forEach(b=>b.disabled=presetLocked(b.dataset.key));
+  document.querySelectorAll('[data-hours]').forEach(b=>b.setAttribute('aria-pressed',String(time.mode==='preset'&&time.preset===Number(b.dataset.hours))));
+}
+function timeDone(){renderTime();save();}
+function keyPress(k){
+  // 画面のキーだけでなく物理キーボードからの入力も無効化する。
+  if(presetLocked(k))return;
+  try{
+    if(k==='AC'){time=blankTime();}
+    else if(k==='C'){
+      if(time.mode==='preset')setResult(time.terms);
+      else if(time.mode==='result'){time.error='';time.blocked=false;}
+      else{time.entry='';time.error='';time.blocked=false;}
+    }else if(k==='back'){
+      if(time.mode==='entry'){time.entry=time.entry.slice(0,-1);time.error='';time.blocked=false;}
+    }else if(/^\d+$/.test(k)||k===':'){
+      if(time.mode!=='entry')time=blankTime();
+      if(k===':'&&time.entry.includes(':')){time.blocked=true;throw Error('区切り記号は1つだけ入力できます');}
+      let next=time.entry+k;
+      const parts=next.split(':');
+      if(parts.length===2&&parts[1].length>2){time.blocked=true;throw Error('分は2桁までです。入力を修正してください');}
+      if(parts[0].length>1)parts[0]=parts[0].replace(/^0+(?=\d)/,'');
+      next=parts.join(':');time.entry=next;time.error='';time.blocked=false;
+      if(parts.length===2&&Number(parts[1])>59)time.error='分は00～59で入力してください';
+      if(!Number.isSafeInteger(Number(parts[0]||0)*60+Number(parts[1]||0)))time.error='計算可能な時間の範囲を超えています';
+    }else if(k==='+'||k==='-'){
+      if(time.mode!=='entry'){
+        const terms=time.mode==='preset'?presetTerms():time.terms;
+        time={...blankTime(),terms,pending:k};
+      }else if(time.entry!==''){
+        if(time.blocked)throw Error('入力を修正してください');
+        const terms=appendTerm();time.terms=terms;time.entry='';time.pending=k;time.error='';
+      }else if(time.terms.length){time.pending=k;time.error='';}
+      else{time.terms=[{v:0,op:null}];time.pending=k;time.error='';}
+    }else if(k==='='){
+      if(time.mode==='preset'){setResult(presetTerms());}
+      else if(time.mode==='entry'){
+        if(time.blocked)throw Error('入力を修正してください');
+        if(time.entry===''){
+          if(time.pending)throw Error('演算する時間を入力してください');
+          return;
+        }
+        setResult(appendTerm());
+      }
+    }
+  }catch(e){time.error=e.message;}
+  timeDone();
+}
+function presetAdd(n){
+  try{
+    let base,terms;
+    if(time.mode==='preset'){base=time.presetBase;terms=time.terms;}
+    else if(time.mode==='result'){base=time.value;terms=time.terms;}
+    else{
+      if(time.terms.length||time.pending)throw Error('先に＝で通常の計算を確定してください');
+      if(time.blocked)throw Error('入力を修正してください');
+      base=parseTime(time.entry);terms=[{v:base,op:null}];
+    }
+    const add=checked(n*60),value=checked(base+add);
+    time={...blankTime(),mode:'preset',terms,value,presetBase:base,preset:n,history:termText([...terms,{v:add,op:'+'}])+' ='};
+  }catch(e){time.error=e.message;}
+  timeDone();
+}
+function init(){
+  makeLcf();renderPresets();
+  const restored=restore();
+  if(!restored){if(!$('baseDate').value)$('baseDate').value=japanToday();calcPeriod();}
+  SECTIONS.forEach(renderSection);renderTime();showTab('period');
+  inputs().forEach(i=>i.addEventListener('input',()=>dirty(i.dataset.section)));
+  document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+  $('periodCalc').addEventListener('click',calcPeriod);$('periodClear').addEventListener('click',clearPeriod);
+  $('b412Calc').addEventListener('click',calc412);$('b412Clear').addEventListener('click',clear412);
+  $('b427Calc').addEventListener('click',calc427);$('b427Clear').addEventListener('click',clear427);
+  $('keypad').addEventListener('click',e=>{const b=e.target.closest('[data-key]');if(b)keyPress(b.dataset.key);});
+  // PCの物理キーボードにも対応（時間計算タブのみ）。
+  document.addEventListener('keydown',e=>{
+    if(activeTab!=='time'||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
+    if(e.target.closest('input,textarea,select')||(e.key==='Enter'&&e.target.closest('[data-tab]')))return;
+    const k=({Enter:'=',Backspace:'back',Escape:'AC',Delete:'C'})[e.key]||e.key;
+    if(/^[0-9:+\-=]$/.test(k)||['back','AC','C'].includes(k)){e.preventDefault();keyPress(k);}
+  });
+  save();
+}
+init();
+</script>
+<script src="./pwa.js"></script>
+</body>
+</html>
