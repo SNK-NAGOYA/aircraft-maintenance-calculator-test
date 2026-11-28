@@ -1,10 +1,11 @@
 'use strict';
 (() => {
-  const APP_VERSION = '2.3';
+  const APP_VERSION = '2.4';
   const MIN_INTERVAL=60000;
   const $el=id=>document.getElementById(id);
   const dialog=$el('updateDialog'), note=$el('updateNote');
   let lastCheck=0, checking=false, updating=false, latest=null, registrationPromise;
+  const offline=()=>navigator.onLine===false;
   const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   function compare(a,b){
     if(!/^\d+(\.\d+)*$/.test(a)||!/^\d+(\.\d+)*$/.test(b))throw Error('Invalid version');
@@ -23,16 +24,19 @@
     });
   }
   async function register(){
-    if(!('serviceWorker' in navigator))return null;
+    if(offline()||!('serviceWorker' in navigator))return null;
     return navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'});
   }
   function registration(){
-    if(!registrationPromise)registrationPromise=register().catch(e=>{registrationPromise=null;return null;});
+    if(offline())return Promise.resolve(null);
+    if(!registrationPromise)registrationPromise=register().then(reg=>{if(!reg)registrationPromise=null;return reg;}).catch(e=>{registrationPromise=null;return null;});
     return registrationPromise;
   }
-  async function check(manual=false){
-    if(checking||updating||(!manual&&(dialog.open||Date.now()-lastCheck<MIN_INTERVAL)))return;
+  async function check(manual=false,force=false){
+    if(offline()){if(manual)note.textContent='オフラインです';return;}
+    if(checking||updating||(!manual&&(dialog.open||(!force&&Date.now()-lastCheck<MIN_INTERVAL))))return;
     checking=true;lastCheck=Date.now();
+    registration();
     if(manual)note.textContent='更新を確認しています…';
     const abort=new AbortController(), timer=setTimeout(()=>abort.abort(),8000);
     try{
@@ -44,11 +48,12 @@
         latest=data.version;$el('latestVersion').textContent=latest;$el('updateError').textContent='';note.textContent='';
         if(!dialog.open)dialog.showModal();
       }else if(manual)note.textContent='最新版です';
-    }catch(e){if(manual)note.textContent='更新を確認できませんでした';}
+    }catch(e){if(manual)note.textContent=offline()?'オフラインです':'更新を確認できませんでした';}
     finally{clearTimeout(timer);checking=false;}
   }
   async function performUpdate(){
     if(updating||!latest)return;
+    if(offline()){$el('updateError').textContent='オフラインです。通信接続後に再試行してください。';return;}
     updating=true;$el('updateNow').disabled=true;$el('updateLater').disabled=true;
     $el('updateError').textContent='最新版を準備しています…';
     try{
@@ -63,6 +68,7 @@
         const deadline=Date.now()+20000;
         let sent=false;
         while(Date.now()<deadline){
+          if(offline())throw Error('Offline');
           current=await workerVersion(navigator.serviceWorker.controller);
           if(current&&compare(current,latest)>=0)break;
           const waiting=reg.waiting;
@@ -87,6 +93,6 @@
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check();});
   window.addEventListener('pageshow',()=>check());
   window.addEventListener('focus',()=>check());
-  window.addEventListener('online',()=>check());
-  registration();check();
+  window.addEventListener('online',()=>{note.textContent='';registration();check(false,true);});
+  check();
 })();

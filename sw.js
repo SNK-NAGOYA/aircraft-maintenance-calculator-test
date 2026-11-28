@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '2.3';
+const VERSION = '2.4';
 const CACHE_PREFIX = 'amc-shell:' + self.registration.scope + ':';
 const CACHE = CACHE_PREFIX + VERSION;
 const url = path => new URL(path, self.registration.scope).href;
