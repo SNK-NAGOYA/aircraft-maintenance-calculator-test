@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Aircraft Maintenance Calculator</title>
-<meta name="amc-version" content="2.6">
+<meta name="amc-version" content="2.7">
 <meta name="theme-color" content="#16324F">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -74,9 +74,11 @@ input[type=number]{width:145px}
 @media(max-width:420px){.header{font-size:20px;padding:12px 8px}.card{padding:10px}.result-table td{padding:8px 5px}.result-table td:last-child{width:40%}.custom-label input{width:60px}.period-controls .actions button{padding:9px 10px}.lcf-group{padding:7px}.keypad{grid-auto-rows:50px;gap:6px}.preset-grid{gap:6px}}
 /* PWA */
 body{padding:calc(12px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) calc(12px + env(safe-area-inset-left,0px))}
-.header{display:flex;align-items:center;justify-content:center;gap:10px;text-align:left}
-.header img{width:44px;height:44px;border-radius:8px;flex:none;display:block}
-.header span{min-width:0}
+.header{background:#012546;display:grid;grid-template-columns:minmax(0,100px) minmax(0,1fr) minmax(0,100px);align-items:center;gap:10px;text-align:center}
+.header img{display:block;width:auto;height:auto;max-width:100%;object-fit:contain}
+.header .header-calculator{width:70px;justify-self:start}
+.header .header-helicopter{width:100px;justify-self:end}
+.header span{min-width:0;max-width:100%;line-height:1.2;overflow-wrap:normal}
 .version-footer{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
 .version-footer button{background:transparent;color:#606c7a;font-size:12px;padding:6px 8px;min-height:36px;text-decoration:underline;text-underline-offset:3px}
 #updateNote{font-size:12px;color:#606c7a}
@@ -89,11 +91,11 @@ body{padding:calc(12px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area
 #updateDialog .actions{justify-content:flex-end}
 #updateLater{background:#e9edf2;color:#16324F}
 #updateDialog button:disabled{opacity:.6;cursor:default}
-@media(max-width:420px){.header img{width:40px;height:40px}.header{gap:8px;font-size:18px}}
+@media(max-width:600px){.header{grid-template-columns:minmax(0,clamp(42px,14vw,75px)) minmax(0,1fr) minmax(0,clamp(42px,14vw,75px));gap:6px;font-size:clamp(14px,4.1vw,20px)}.header .header-calculator{width:100%}.header .header-helicopter{width:100%}.header span{overflow-wrap:anywhere}}
 </style>
 </head>
 <body>
-<div class="header"><img src="./icons/icon-192.png" alt="" width="44" height="44"><span>Aircraft Maintenance Calculator</span></div>
+<div class="header"><img class="header-calculator" src="./icons/header-calculator.png" alt=""><span>Aircraft Maintenance Calculator</span><img class="header-helicopter" src="./icons/header-helicopter.png" alt=""></div>
 <nav class="tabs" role="tablist" aria-label="計算機能">
   <button type="button" class="tab" id="tab-period" role="tab" aria-controls="panel-period" aria-selected="true" data-tab="period">期間計算</button>
   <button type="button" class="tab" id="tab-b412" role="tab" aria-controls="panel-b412" aria-selected="false" data-tab="b412"><span>BELL412</span><small>サイクル計算</small></button>
@@ -163,11 +165,11 @@ body{padding:calc(12px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area
     <div class="preset-area"><div class="preset-label">定型時間加算</div><div id="presetGrid" class="preset-grid"></div></div>
   </div>
 </section>
-<footer class="version-footer"><span id="updateNote" role="status"></span><button type="button" id="versionButton" aria-label="バージョン情報・更新確認">Version 2.6</button></footer>
+<footer class="version-footer"><span id="updateNote" role="status"></span><button type="button" id="versionButton" aria-label="バージョン情報・更新確認">Version 2.7</button></footer>
 <dialog id="updateDialog" aria-labelledby="updateTitle">
   <h2 id="updateTitle">新しいバージョンがあります</h2>
   <p>最新版のWebアプリが公開されています。再読み込みして更新しますか？</p>
-  <dl><dt>現在のバージョン</dt><dd id="currentVersion">2.6</dd><dt>最新のバージョン</dt><dd id="latestVersion">---</dd></dl>
+  <dl><dt>現在のバージョン</dt><dd id="currentVersion">2.7</dd><dt>最新のバージョン</dt><dd id="latestVersion">---</dd></dl>
   <p id="updateError" role="status"></p>
   <div class="actions"><button type="button" id="updateLater">後で</button><button type="button" id="updateNow">再読み込み</button></div>
 </dialog>
