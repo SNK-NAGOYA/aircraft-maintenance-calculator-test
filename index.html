@@ -7,13 +7,13 @@
 <meta name="amc-target" content="local">
 <meta name="robots" content="noindex">
 <title>Aircraft Maintenance Calculator</title>
-<meta name="amc-version" content="2.8">
+<meta name="amc-version" content="2.8.1">
 <meta name="theme-color" content="#16324F">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="AMC">
-<link rel="icon" type="image/png" sizes="64x64" href="./icons/favicon.png?v=2.8">
-<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=2.8">
+<link rel="icon" type="image/png" sizes="64x64" href="./icons/favicon.png?v=2.8.1">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=2.8.1">
 <link rel="manifest" href="./manifest.json">
 <style>
 *{box-sizing:border-box}
@@ -99,7 +99,7 @@ body{padding:calc(12px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area
 </style>
 </head>
 <body>
-<div class="header"><img class="header-calculator" src="./icons/header-calculator.png?v=2.8" alt=""><span>Aircraft Maintenance Calculator<small id="environmentBadge" hidden></small></span><img class="header-helicopter" src="./icons/header-helicopter.png?v=2.8" alt=""></div>
+<div class="header"><img class="header-calculator" src="./icons/header-calculator.png?v=2.8.1" alt=""><span>Aircraft Maintenance Calculator<small id="environmentBadge" hidden></small></span><img class="header-helicopter" src="./icons/header-helicopter.png?v=2.8.1" alt=""></div>
 <nav class="tabs" role="tablist" aria-label="計算機能">
   <button type="button" class="tab" id="tab-time" role="tab" aria-controls="panel-time" aria-selected="true" data-tab="time">時間計算</button>
   <button type="button" class="tab" id="tab-period" role="tab" aria-controls="panel-period" aria-selected="false" data-tab="period">期間計算</button>
@@ -153,7 +153,7 @@ body{padding:calc(12px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area
   <div class="calculator">
     <div class="calc-display" aria-live="polite">
       <div class="expression" id="timeExpression"></div>
-      <div class="display-value" id="timeValue">0:00</div>
+      <div class="display-value" id="timeValue" tabindex="-1">0:00</div>
     </div>
     <div class="calc-error" id="timeError" role="alert"></div>
     <div class="keypad" id="keypad">
@@ -169,11 +169,11 @@ body{padding:calc(12px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area
     <div class="preset-area"><div class="preset-label">定型時間加算</div><div id="presetGrid" class="preset-grid"></div></div>
   </div>
 </section>
-<footer class="version-footer"><span id="updateNote" role="status"></span><button type="button" id="versionButton" aria-label="バージョン情報・更新確認">Version 2.8</button></footer>
+<footer class="version-footer"><span id="updateNote" role="status"></span><button type="button" id="versionButton" aria-label="バージョン情報・更新確認">Version 2.8.1</button></footer>
 <dialog id="updateDialog" aria-labelledby="updateTitle">
   <h2 id="updateTitle">新しいバージョンがあります</h2>
   <p>最新版のWebアプリが公開されています。再読み込みして更新しますか？</p>
-  <dl><dt>現在のバージョン</dt><dd id="currentVersion">2.8</dd><dt>最新のバージョン</dt><dd id="latestVersion">---</dd></dl>
+  <dl><dt>現在のバージョン</dt><dd id="currentVersion">2.8.1</dd><dt>最新のバージョン</dt><dd id="latestVersion">---</dd></dl>
   <p id="updateError" role="status"></p>
   <div class="actions"><button type="button" id="updateLater">後で</button><button type="button" id="updateNow">再読み込み</button></div>
 </dialog>
@@ -541,7 +541,14 @@ function init(){
     if($('updateDialog').open||activeTab!=='time'||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
     if(e.target.closest('input,textarea,select')||(e.key==='Enter'&&e.target.closest('[data-tab],#versionButton')))return;
     const k=({Enter:'=',Backspace:'back',Escape:'AC',Delete:'C'})[e.key]||e.key;
-    if(/^[0-9:+\-=]$/.test(k)||['back','AC','C'].includes(k)){e.preventDefault();keyPress(k);}
+    if(/^[0-9:+\-=]$/.test(k)||['back','AC','C'].includes(k)){
+      e.preventDefault();
+      // 計算入力を始めたら、次のEnterがタブや更新ボタンを再操作しないようにする。
+      if(e.target.closest('[data-tab],#versionButton') && !presetLocked(k)){
+        $('timeValue').focus({preventScroll:true});
+      }
+      keyPress(k);
+    }
   });
   save();
 }
