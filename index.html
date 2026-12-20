@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="amc-target" content="local">
+<meta name="robots" content="noindex">
 <title>Aircraft Maintenance Calculator</title>
 <meta name="amc-version" content="2.7">
 <meta name="theme-color" content="#16324F">
@@ -72,6 +74,7 @@ input[type=number]{width:145px}
 .preset{background:#E0EAF5;color:#16324F;font-weight:bold;font-size:15px;min-height:46px;padding:4px 2px}
 .preset[aria-pressed="true"]{background:#1A73E8;color:#fff}
 @media(max-width:420px){.header{font-size:20px;padding:12px 8px}.card{padding:10px}.result-table td{padding:8px 5px}.result-table td:last-child{width:40%}.custom-label input{width:60px}.period-controls .actions button{padding:9px 10px}.lcf-group{padding:7px}.keypad{grid-auto-rows:50px;gap:6px}.preset-grid{gap:6px}}
+#environmentBadge{display:block;width:fit-content;margin:4px auto 0;padding:2px 9px;background:#ff991f;color:#012546;border-radius:5px;font:bold 13px Arial;letter-spacing:1px}
 /* PWA */
 body{padding:calc(12px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) calc(12px + env(safe-area-inset-left,0px))}
 .header{background:#012546;display:grid;grid-template-columns:minmax(0,100px) minmax(0,1fr) minmax(0,100px);align-items:center;gap:10px;text-align:center}
@@ -95,7 +98,7 @@ body{padding:calc(12px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area
 </style>
 </head>
 <body>
-<div class="header"><img class="header-calculator" src="./icons/header-calculator.png" alt=""><span>Aircraft Maintenance Calculator</span><img class="header-helicopter" src="./icons/header-helicopter.png" alt=""></div>
+<div class="header"><img class="header-calculator" src="./icons/header-calculator.png" alt=""><span>Aircraft Maintenance Calculator<small id="environmentBadge" hidden></small></span><img class="header-helicopter" src="./icons/header-helicopter.png" alt=""></div>
 <nav class="tabs" role="tablist" aria-label="計算機能">
   <button type="button" class="tab" id="tab-period" role="tab" aria-controls="panel-period" aria-selected="true" data-tab="period">期間計算</button>
   <button type="button" class="tab" id="tab-b412" role="tab" aria-controls="panel-b412" aria-selected="false" data-tab="b412"><span>BELL412</span><small>サイクル計算</small></button>
@@ -178,7 +181,23 @@ body{padding:calc(12px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area
 // 定型時間加算のボタンは、この配列だけで追加・変更可能。
 const PRESET_HOURS = [25, 50, 150, 250];
 const LCF_ITEMS = ['Imp', 'CT', 'PT'];
-const STORE_KEY = 'amc_v2';
+// 配信先と実際のURLの両方を確認してから保存領域を選ぶ。
+function environment(url, target){
+  const path=url.pathname.replace(/\/index\.html$/, '/');
+  const pages=url.origin==='https://snk-nagoya.github.io';
+  if(pages && target==='production' && path==='/aircraft-maintenance-calculator/'){
+    return {key:'amc_v2',legacy:true,label:''};
+  }
+  if(pages && target==='test' && path==='/aircraft-maintenance-calculator-test/'){
+    return {key:'amc_test_v2',legacy:false,label:'TEST'};
+  }
+  return {key:'amc_local_v2:'+path,legacy:false,label:target==='test'?'TEST · LOCAL':'LOCAL'};
+}
+const appEnvironment=environment(location,document.querySelector('meta[name="amc-target"]').content);
+const STORE_KEY=appEnvironment.key;
+const badge=document.getElementById('environmentBadge');
+badge.textContent=appEnvironment.label;
+badge.hidden=!appEnvironment.label;
 const $ = id => document.getElementById(id);
 const RESULT_IDS = {
   period:['d30','d60','d90','d180','m3','m6','customDaysResult','customMonthsResult'],
@@ -267,6 +286,7 @@ function restore(){
       return true;
     }
     // 旧バージョンの期間計算・BELL412の入力値だけを引き継ぐ。
+    if(!appEnvironment.legacy)return false;
     const old=JSON.parse(sessionStorage.getItem('amc')||'null');
     if(old&&typeof old==='object'){
       inputs().forEach(i=>{if(typeof old[i.id]==='string')i.value=old[i.id];});
