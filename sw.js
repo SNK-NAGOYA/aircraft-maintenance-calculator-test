@@ -1,10 +1,10 @@
 'use strict';
-const VERSION = '2.7';
+const VERSION = '2.8';
 const CACHE_PREFIX = 'amc-shell:' + self.registration.scope + ':';
 const CACHE = CACHE_PREFIX + VERSION;
 const url = path => new URL(path, self.registration.scope).href;
 const SHELL = url('index.html');
-const ASSETS = ['pwa.js','manifest.json','icons/favicon.png','icons/apple-touch-icon.png','icons/icon-192.png','icons/icon-512.png','icons/header-calculator.png','icons/header-helicopter.png'].map(url);
+const ASSETS = ['pwa.js','analytics.js','manifest.json','icons/favicon.png?v=2.8','icons/apple-touch-icon.png?v=2.8','icons/icon-192.png?v=2.8','icons/icon-512.png?v=2.8','icons/header-calculator.png?v=2.8','icons/header-helicopter.png?v=2.8'].map(url);
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const requests = [SHELL,...ASSETS];

@@ -1,6 +1,6 @@
 'use strict';
 (() => {
-  const APP_VERSION = '2.7';
+  const APP_VERSION = '2.8';
   const MIN_INTERVAL=60000;
   const $el=id=>document.getElementById(id);
   const dialog=$el('updateDialog'), note=$el('updateNote');

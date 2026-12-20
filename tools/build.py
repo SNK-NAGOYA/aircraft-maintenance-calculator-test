@@ -45,7 +45,7 @@ for name in names:
     shutil.copyfile(source / name, out / 'icons' / name)
 for name in ['header-calculator.png', 'header-helicopter.png']:
     shutil.copyfile(icons / name, out / 'icons' / name)
-for name in ['pwa.js', 'sw.js', 'version.json']:
+for name in ['pwa.js', 'analytics.js', 'sw.js', 'version.json']:
     shutil.copyfile(ROOT / name, out / name)
 (out / 'index.html').write_text(html, encoding='utf-8')
 (out / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')

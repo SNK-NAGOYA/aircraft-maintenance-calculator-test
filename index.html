@@ -2,17 +2,18 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="amc-target" content="local">
 <meta name="robots" content="noindex">
 <title>Aircraft Maintenance Calculator</title>
-<meta name="amc-version" content="2.7">
+<meta name="amc-version" content="2.8">
 <meta name="theme-color" content="#16324F">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="AMC">
-<link rel="icon" type="image/png" sizes="64x64" href="./icons/favicon.png">
-<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="64x64" href="./icons/favicon.png?v=2.8">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=2.8">
 <link rel="manifest" href="./manifest.json">
 <style>
 *{box-sizing:border-box}
@@ -98,14 +99,14 @@ body{padding:calc(12px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area
 </style>
 </head>
 <body>
-<div class="header"><img class="header-calculator" src="./icons/header-calculator.png" alt=""><span>Aircraft Maintenance Calculator<small id="environmentBadge" hidden></small></span><img class="header-helicopter" src="./icons/header-helicopter.png" alt=""></div>
+<div class="header"><img class="header-calculator" src="./icons/header-calculator.png?v=2.8" alt=""><span>Aircraft Maintenance Calculator<small id="environmentBadge" hidden></small></span><img class="header-helicopter" src="./icons/header-helicopter.png?v=2.8" alt=""></div>
 <nav class="tabs" role="tablist" aria-label="計算機能">
-  <button type="button" class="tab" id="tab-period" role="tab" aria-controls="panel-period" aria-selected="true" data-tab="period">期間計算</button>
+  <button type="button" class="tab" id="tab-time" role="tab" aria-controls="panel-time" aria-selected="true" data-tab="time">時間計算</button>
+  <button type="button" class="tab" id="tab-period" role="tab" aria-controls="panel-period" aria-selected="false" data-tab="period">期間計算</button>
   <button type="button" class="tab" id="tab-b412" role="tab" aria-controls="panel-b412" aria-selected="false" data-tab="b412"><span>BELL412</span><small>サイクル計算</small></button>
   <button type="button" class="tab" id="tab-b427" role="tab" aria-controls="panel-b427" aria-selected="false" data-tab="b427"><span>BELL427</span><small>LCF計算(50H)</small></button>
-  <button type="button" class="tab" id="tab-time" role="tab" aria-controls="panel-time" aria-selected="false" data-tab="time">時間計算</button>
 </nav>
-<section class="card" id="panel-period" role="tabpanel" aria-labelledby="tab-period">
+<section class="card" id="panel-period" role="tabpanel" aria-labelledby="tab-period" hidden>
   <div class="section">📅 期間計算</div>
   <div class="period-controls">
     <label for="baseDate">基準日<input type="date" id="baseDate" data-section="period"></label>
@@ -147,7 +148,7 @@ body{padding:calc(12px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area
   <div id="b427Status" class="status idle" aria-live="polite">未計算です</div>
   <div class="actions"><button type="button" id="b427Calc">計算</button><button type="button" id="b427Clear">クリア</button></div>
 </section>
-<section class="card" id="panel-time" role="tabpanel" aria-labelledby="tab-time" hidden>
+<section class="card" id="panel-time" role="tabpanel" aria-labelledby="tab-time">
   <div class="section">時間計算</div>
   <div class="calculator">
     <div class="calc-display" aria-live="polite">
@@ -168,18 +169,23 @@ body{padding:calc(12px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area
     <div class="preset-area"><div class="preset-label">定型時間加算</div><div id="presetGrid" class="preset-grid"></div></div>
   </div>
 </section>
-<footer class="version-footer"><span id="updateNote" role="status"></span><button type="button" id="versionButton" aria-label="バージョン情報・更新確認">Version 2.7</button></footer>
+<footer class="version-footer"><span id="updateNote" role="status"></span><button type="button" id="versionButton" aria-label="バージョン情報・更新確認">Version 2.8</button></footer>
 <dialog id="updateDialog" aria-labelledby="updateTitle">
   <h2 id="updateTitle">新しいバージョンがあります</h2>
   <p>最新版のWebアプリが公開されています。再読み込みして更新しますか？</p>
-  <dl><dt>現在のバージョン</dt><dd id="currentVersion">2.7</dd><dt>最新のバージョン</dt><dd id="latestVersion">---</dd></dl>
+  <dl><dt>現在のバージョン</dt><dd id="currentVersion">2.8</dd><dt>最新のバージョン</dt><dd id="latestVersion">---</dd></dl>
   <p id="updateError" role="status"></p>
   <div class="actions"><button type="button" id="updateLater">後で</button><button type="button" id="updateNow">再読み込み</button></div>
 </dialog>
 <script>
 'use strict';
 // 定型時間加算のボタンは、この配列だけで追加・変更可能。
-const PRESET_HOURS = [25, 50, 150, 250];
+// 数値キーはv2.7の保存形式を維持。加算量は整数分。
+const presets = new Map([25,50,150,250].map(h=>[h,{minutes:h*60,label:h+'h',id:h+'h'}]));
+presets.set('8:40',{minutes:520,label:'8:40',id:'8h40m'});
+function track(name,params){
+  try{window.amcTrack?.(name,params);}catch{/* 計測障害は計算に影響させない */}
+}
 const LCF_ITEMS = ['Imp', 'CT', 'PT'];
 // 配信先と実際のURLの両方を確認してから保存領域を選ぶ。
 function environment(url, target){
@@ -211,7 +217,7 @@ const STATUS = {
   clean:['✓ 最新の計算結果です','ok'],
   error:['入力内容を確認してください','error']
 };
-let activeTab = 'period';
+let activeTab = 'time';
 const sectionState = {};
 function blankSection(s){return {status:'idle',results:Object.fromEntries(RESULT_IDS[s].map(id=>[id,'---'])),error:'',itemErrors:{}};}
 SECTIONS.forEach(s=>sectionState[s]=blankSection(s));
@@ -232,10 +238,9 @@ function makeLcf(){
 }
 function renderPresets(){
   $('presetGrid').replaceChildren();
-  PRESET_HOURS.forEach(n=>{
-    if(!Number.isSafeInteger(n)||n<=0)return;
+  presets.forEach(({label},n)=>{
     const b=document.createElement('button');
-    b.type='button';b.className='preset';b.dataset.hours=String(n);b.textContent='+'+n+'h';b.setAttribute('aria-pressed','false');
+    b.type='button';b.className='preset';b.dataset.hours=String(n);b.textContent='+'+label;b.setAttribute('aria-pressed','false');
     b.addEventListener('click',()=>presetAdd(n));$('presetGrid').append(b);
   });
 }
@@ -280,7 +285,7 @@ function restore(){
         sectionState[s]=st;
       });
       const t=saved.time;
-      if(t&&['entry','result','preset'].includes(t.mode)&&typeof t.entry==='string'&&Array.isArray(t.terms)&&t.terms.every(x=>x&&Number.isSafeInteger(x.v)&&(x.op===null||x.op==='+'||x.op==='-'))&&[null,'+','-'].includes(t.pending)&&(t.value===null||Number.isSafeInteger(t.value))&&typeof t.history==='string'&&(t.presetBase===null||Number.isSafeInteger(t.presetBase))&&(t.preset===null||PRESET_HOURS.includes(t.preset))&&typeof t.error==='string'){
+      if(t&&['entry','result','preset'].includes(t.mode)&&typeof t.entry==='string'&&Array.isArray(t.terms)&&t.terms.every(x=>x&&Number.isSafeInteger(x.v)&&(x.op===null||x.op==='+'||x.op==='-'))&&[null,'+','-'].includes(t.pending)&&(t.value===null||Number.isSafeInteger(t.value))&&typeof t.history==='string'&&(t.presetBase===null||Number.isSafeInteger(t.presetBase))&&(t.preset===null||presets.has(t.preset))&&typeof t.error==='string'){
         try{time=restoreTime(t);}catch(e){time=blankTime();}
       }
       return true;
@@ -386,7 +391,7 @@ function appendTerm(){
   totalOf(terms);return terms;
 }
 // 確定済みの項は terms に保持。定型加算中は terms に基準の式だけを保持する。
-function presetTerms(){return [...time.terms,{v:checked(time.preset*60),op:'+'}];}
+function presetTerms(){return [...time.terms,{v:checked(presets.get(time.preset).minutes),op:'+'}];}
 function setResult(terms){
   const value=totalOf(terms);
   time={...blankTime(),mode:'result',terms,value,history:termText(terms)+' ='};
@@ -413,20 +418,20 @@ function restoreTime(saved){
   }
   const base=t.mode==='preset'?t.presetBase:t.value;
   if(!Number.isSafeInteger(base))throw Error('履歴形式エラー');
-  if(t.mode==='preset'&&(!PRESET_HOURS.includes(t.preset)||checked(base+checked(t.preset*60))!==t.value))throw Error('履歴形式エラー');
+  if(t.mode==='preset'&&(!presets.has(t.preset)||checked(base+checked(presets.get(t.preset).minutes))!==t.value))throw Error('履歴形式エラー');
   let terms=t.terms;
   if(!terms.length){
     try{
       terms=parseHistory(t.history);
       if(t.mode==='preset'){
         const last=terms.pop();
-        if(!last||last.op!=='+'||last.v!==t.preset*60)throw Error('履歴形式エラー');
+        if(!last||last.op!=='+'||last.v!==presets.get(t.preset).minutes)throw Error('履歴形式エラー');
       }
     }catch(e){terms=[{v:base,op:null}];}
   }
   if(!terms.length||terms.some((x,i)=>i===0?x.op!==null:x.op===null)||totalOf(terms)!==base)terms=[{v:base,op:null}];
   t.terms=terms;
-  t.history=termText(t.mode==='preset'?[...terms,{v:t.preset*60,op:'+'}]:terms)+' =';
+  t.history=termText(t.mode==='preset'?[...terms,{v:presets.get(t.preset).minutes,op:'+'}]:terms)+' =';
   return t;
 }
 function presetLocked(k){return time.mode==='preset'&&(/^\d+$/.test(k)||k===':'||k==='back');}
@@ -443,7 +448,7 @@ function renderTime(){
   expression.textContent=expr;expression.scrollTop=expression.scrollHeight;
   $('timeValue').textContent=value;$('timeError').textContent=time.error;
   document.querySelectorAll('#keypad [data-key]').forEach(b=>b.disabled=presetLocked(b.dataset.key));
-  document.querySelectorAll('[data-hours]').forEach(b=>b.setAttribute('aria-pressed',String(time.mode==='preset'&&time.preset===Number(b.dataset.hours))));
+  document.querySelectorAll('[data-hours]').forEach(b=>b.setAttribute('aria-pressed',String(time.mode==='preset'&&String(time.preset)===b.dataset.hours)));
 }
 function timeDone(){renderTime();save();}
 function keyPress(k){
@@ -485,6 +490,7 @@ function keyPress(k){
           return;
         }
         setResult(appendTerm());
+        track('calculate',{function_name:'time',calculation_type:'normal'});
       }
     }
   }catch(e){time.error=e.message;}
@@ -500,8 +506,10 @@ function presetAdd(n){
       if(time.blocked)throw Error('入力を修正してください');
       base=parseTime(time.entry);terms=[{v:base,op:null}];
     }
-    const add=checked(n*60),value=checked(base+add);
+    const changed=time.mode!=='preset'||time.preset!==n;
+    const add=presets.get(n).minutes,value=checked(base+add);
     time={...blankTime(),mode:'preset',terms,value,presetBase:base,preset:n,history:termText([...terms,{v:add,op:'+'}])+' ='};
+    if(changed)track('calculate',{function_name:'time',calculation_type:'preset',preset_id:presets.get(n).id});
   }catch(e){time.error=e.message;}
   timeDone();
 }
@@ -509,17 +517,29 @@ function init(){
   makeLcf();renderPresets();
   const restored=restore();
   if(!restored){if(!$('baseDate').value)$('baseDate').value=japanToday();calcPeriod();}
-  SECTIONS.forEach(renderSection);renderTime();showTab('period');
+  SECTIONS.forEach(renderSection);renderTime();showTab('time');
   inputs().forEach(i=>i.addEventListener('input',()=>dirty(i.dataset.section)));
-  document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
-  $('periodCalc').addEventListener('click',calcPeriod);$('periodClear').addEventListener('click',clearPeriod);
-  $('b412Calc').addEventListener('click',calc412);$('b412Clear').addEventListener('click',clear412);
-  $('b427Calc').addEventListener('click',calc427);$('b427Clear').addEventListener('click',clear427);
+  document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{
+    if(activeTab===b.dataset.tab)return;
+    showTab(b.dataset.tab);
+    track('select_function',{function_name:activeTab});
+  }));
+  for(const [key,calculate] of Object.entries({period:calcPeriod,b412:calc412,b427:calc427})){
+    $(key+'Calc').addEventListener('click',()=>{
+      calculate();
+      const state=sectionState[key];
+      const success=key==='b427'?LCF_ITEMS.some(k=>state.results[k+'Rate']!=='---'):state.status==='clean';
+      if(success)track('calculate',{function_name:key,calculation_type:'normal'});
+    });
+  }
+  $('periodClear').addEventListener('click',clearPeriod);
+  $('b412Clear').addEventListener('click',clear412);
+  $('b427Clear').addEventListener('click',clear427);
   $('keypad').addEventListener('click',e=>{const b=e.target.closest('[data-key]');if(b)keyPress(b.dataset.key);});
   // PCの物理キーボードにも対応（時間計算タブのみ）。
   document.addEventListener('keydown',e=>{
-    if(activeTab!=='time'||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
-    if(e.target.closest('input,textarea,select')||(e.key==='Enter'&&e.target.closest('[data-tab]')))return;
+    if($('updateDialog').open||activeTab!=='time'||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
+    if(e.target.closest('input,textarea,select')||(e.key==='Enter'&&e.target.closest('[data-tab],#versionButton')))return;
     const k=({Enter:'=',Backspace:'back',Escape:'AC',Delete:'C'})[e.key]||e.key;
     if(/^[0-9:+\-=]$/.test(k)||['back','AC','C'].includes(k)){e.preventDefault();keyPress(k);}
   });
@@ -528,5 +548,6 @@ function init(){
 init();
 </script>
 <script src="./pwa.js"></script>
+<script src="./analytics.js"></script>
 </body>
 </html>
